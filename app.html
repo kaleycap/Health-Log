@@ -1,0 +1,859 @@
+<title>Waking Refreshed Log</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one-column phone app — sticky date header, morning/evening form, fixed bottom tab bar. Night indigo for structure, dawn amber for the "today" accent. */
+:root {
+  --bg: #eef1f6;
+  --surface: #ffffff;
+  --sunk: #e3e8f0;
+  --ink: #1b2236;
+  --muted: #5b6479;
+  --line: #d3d9e4;
+  --night: #2c3a66;
+  --on-night: #ffffff;
+  --dawn: #d9822b;
+  --dawn-ink: #9a520e;
+  --dawn-soft: #fbead6;
+  --good: #23764d;
+  --good-soft: #dcf0e4;
+  --bad: #b3261e;
+  --bad-soft: #fadedb;
+  --warn: #8a5a00;
+  --warn-soft: #fbedc9;
+  --f-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --f-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-data: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --r: 12px;
+  --tabbar: 64px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1320; --surface: #181f32; --sunk: #121829; --ink: #e6e9f2; --muted: #9aa3ba; --line: #2a3452;
+    --night: #9fb0ec; --on-night: #10152a; --dawn: #f0a24f; --dawn-ink: #f4b874; --dawn-soft: #3a2a17;
+    --good: #6fd29c; --good-soft: #163626; --bad: #ff8f86; --bad-soft: #3d1a1a; --warn: #f1c25b; --warn-soft: #3a2e10;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1320; --surface: #181f32; --sunk: #121829; --ink: #e6e9f2; --muted: #9aa3ba; --line: #2a3452;
+  --night: #9fb0ec; --on-night: #10152a; --dawn: #f0a24f; --dawn-ink: #f4b874; --dawn-soft: #3a2a17;
+  --good: #6fd29c; --good-soft: #163626; --bad: #ff8f86; --bad-soft: #3d1a1a; --warn: #f1c25b; --warn-soft: #3a2e10;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.45 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px) + 24px);
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 640px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--dawn); outline-offset: 2px; }
+.num, .mono { font-family: var(--f-data); font-variant-numeric: tabular-nums; }
+
+/* Header */
+header.top {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg);
+  margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 0;
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+  border-bottom: 1px solid var(--line);
+}
+.top-inner { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.brand { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.brand h1 { font-size: 1.15rem; letter-spacing: -0.01em; }
+.brand h1 span { color: var(--dawn-ink); }
+.store-pill { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.03em; white-space: nowrap; }
+.datebar { display: flex; align-items: center; gap: 8px; }
+.datebar .step { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 1.2rem; line-height: 1; }
+.datebar .when { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 44px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.datebar .when strong { font-family: var(--f-display); font-size: 1.02rem; }
+.datebar .when small { color: var(--muted); font-size: 0.72rem; }
+.datebar .when input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.datebar .today-btn { height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 0.85rem; }
+
+/* Segmented control */
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--sunk); border-radius: 12px; padding: 4px; gap: 4px; }
+.seg button { border: 0; background: transparent; border-radius: 9px; padding: 9px 8px; font-weight: 600; color: var(--muted); display: flex; justify-content: center; gap: 8px; align-items: baseline; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+.seg .count { font-family: var(--f-data); font-size: 0.72rem; font-weight: 400; color: var(--muted); }
+
+main { padding-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+/* Form sections */
+.sec { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.sec-head h2 { font-size: 1rem; }
+.sec-head small { color: var(--muted); font-size: 0.78rem; text-align: right; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.f.wide { grid-column: 1 / -1; }
+.fl { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+.fi { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 0 10px; min-height: 44px; transition: border-color .15s, background .15s; }
+.fi input, .fi textarea { border: 0; background: transparent; outline: none; flex: 1; min-width: 0; padding: 10px 0; font-size: 1rem; }
+.fi input.num { font-size: 1.05rem; }
+.fi textarea { resize: vertical; min-height: 64px; }
+.fi:focus-within { border-color: var(--night); }
+.fi em { font-style: normal; font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.f[data-flag="bad"] .fi { border-color: var(--bad); background: var(--bad-soft); }
+.f[data-flag="good"] .fi { border-color: var(--good); background: var(--good-soft); }
+.f[data-flag="warn"] .fi { border-color: var(--warn); background: var(--warn-soft); }
+.flagnote { font-size: 0.74rem; min-height: 0; }
+.f[data-flag="bad"] .flagnote { color: var(--bad); }
+.f[data-flag="good"] .flagnote { color: var(--good); }
+.f[data-flag="warn"] .flagnote { color: var(--warn); }
+
+.scale { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
+.scale button { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; height: 42px; padding: 0; font-family: var(--f-data); font-size: 0.95rem; }
+.scale button[aria-pressed="true"] { background: var(--dawn); border-color: var(--dawn); color: #1b1206; font-weight: 600; }
+.scale-ends { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 9px 14px; font-size: 0.92rem; min-height: 42px; }
+.chip[aria-pressed="true"] { background: var(--night); border-color: var(--night); color: var(--on-night); font-weight: 600; }
+
+.rows { display: flex; flex-direction: column; gap: 10px; }
+.row-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--bg); }
+.row-card .f .fi { background: var(--surface); }
+.row-card .row-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.row-card .row-foot strong { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.link-btn { border: 0; background: none; color: var(--bad); font-size: 0.85rem; padding: 6px 0; }
+.add-btn { border: 1px dashed var(--muted); background: transparent; border-radius: 10px; padding: 11px; font-weight: 600; color: var(--ink); }
+.empty-note { color: var(--muted); font-size: 0.85rem; margin: 0; }
+
+.callout { border-radius: var(--r); padding: 12px 14px; font-size: 0.86rem; background: var(--dawn-soft); color: var(--ink); }
+.callout strong { color: var(--dawn-ink); }
+.callout.bad { background: var(--bad-soft); }
+.callout.bad strong { color: var(--bad); }
+
+/* History */
+.day-list { display: flex; flex-direction: column; gap: 8px; }
+.day { display: flex; flex-direction: column; gap: 8px; text-align: left; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+.day-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.day-top strong { font-family: var(--f-display); }
+.day-top span { font-family: var(--f-data); font-size: 0.72rem; color: var(--muted); }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.tag { font-family: var(--f-data); font-size: 0.72rem; padding: 3px 8px; border-radius: 6px; background: var(--sunk); color: var(--ink); }
+.tag.bad { background: var(--bad-soft); color: var(--bad); }
+.tag.good { background: var(--good-soft); color: var(--good); }
+.tag.warn { background: var(--warn-soft); color: var(--warn); }
+
+/* Progress */
+.gate { display: flex; flex-direction: column; gap: 2px; }
+.gate-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.gate-row:first-child { border-top: 0; padding-top: 0; }
+.gate-row .what { font-size: 0.9rem; }
+.gate-row .val { font-family: var(--f-data); font-size: 0.8rem; color: var(--muted); grid-column: 1; }
+.pill { grid-row: 1 / span 2; grid-column: 2; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; background: var(--sunk); color: var(--muted); white-space: nowrap; }
+.pill.met { background: var(--good-soft); color: var(--good); }
+.pill.not { background: var(--warn-soft); color: var(--warn); }
+.spark-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.spark h3 { font-family: var(--f-body); font-size: 0.84rem; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+.spark h3 span { font-family: var(--f-data); font-weight: 400; color: var(--muted); font-size: 0.76rem; }
+.spark svg { width: 100%; height: 64px; display: block; margin-top: 4px; }
+
+/* Export */
+.btn { border: 0; border-radius: 12px; padding: 14px 16px; font-weight: 600; font-size: 1rem; background: var(--night); color: var(--on-night); width: 100%; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn:disabled { opacity: 0.5; }
+.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.helper { color: var(--muted); font-size: 0.82rem; margin: 0; }
+.confirm { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--bad); border-radius: 10px; padding: 12px; background: var(--bad-soft); }
+
+/* Tab bar */
+nav.tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line);
+  padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+}
+nav.tabs .inner { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+nav.tabs button { border: 0; background: none; border-radius: 10px; padding: 8px 4px; font-size: 0.78rem; font-weight: 600; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; }
+nav.tabs button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+nav.tabs button[aria-current="page"] { color: var(--ink); background: var(--sunk); }
+nav.tabs button[aria-current="page"] svg { stroke: var(--dawn-ink); }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px) + 14px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 0.86rem; z-index: 20; max-width: calc(100% - 32px); text-align: center; }
+.saved { font-size: 0.72rem; color: var(--muted); text-align: center; min-height: 1em; }
+.loading { text-align: center; color: var(--muted); padding: 40px 0; }
+
+@media (min-width: 560px) {
+  .fields { grid-template-columns: repeat(3, 1fr); }
+  .spark-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 380px) {
+  .scale button { font-size: 0.82rem; height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">
+      <h1>Waking <span>Refreshed</span> Log</h1>
+      <span class="store-pill" id="store-pill">Connecting…</span>
+    </div>
+    <div class="datebar" id="datebar">
+      <button class="step" id="prev-day" aria-label="Previous day">‹</button>
+      <label class="when">
+        <strong id="date-label">Today</strong>
+        <small id="date-sub"></small>
+        <input type="date" id="date-input" aria-label="Choose date">
+      </label>
+      <button class="step" id="next-day" aria-label="Next day">›</button>
+      <button class="today-btn" id="today-btn">Today</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <main id="view"><p class="loading">Loading your log…</p></main>
+  <p class="saved" id="saved"></p>
+</div>
+
+<nav class="tabs" aria-label="Sections">
+  <div class="inner">
+    <button data-tab="today" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg>Log</button>
+    <button data-tab="history"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>History</button>
+    <button data-tab="progress"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg>Progress</button>
+    <button data-tab="export"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/></svg>Export</button>
+  </div>
+</nav>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+(() => {
+"use strict";
+
+/* ---------- Dates ---------- */
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const iso = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const parse = s => new Date(s + "T12:00:00");
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+const fmtLong = s => parse(s).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+const fmtShort = s => parse(s).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+const daysBetween = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
+
+/* ---------- Schema (from the plan's daily log) ---------- */
+const low = v => v < 4 ? ["bad", "Below 4.0: treat, recheck in 15 min, log it"] : null;
+const SECTIONS = {
+  morning: [
+    { title: "On waking", fields: [
+      { k: "rested", label: "Rested score", type: "scale", wide: true },
+      { k: "wakeTime", label: "Wake time", type: "time" },
+      { k: "light", label: "Outdoor light, first hour", type: "num", unit: "min" },
+    ]},
+    { title: "Chest strap", note: "Morning reading", fields: [
+      { k: "strapHrv", label: "HRV (rMSSD)", type: "num", unit: "ms" },
+      { k: "strapRhr", label: "Resting HR", type: "num", unit: "bpm" },
+    ]},
+    { title: "Glucose", fields: [
+      { k: "fastingGlucose", label: "Fasting glucose", type: "num", unit: "mmol/L", check: low },
+    ]},
+    { title: "Oura, last night", fields: [
+      { k: "ouraRr", label: "Sleeping resp. rate", type: "num", unit: "/min", check: v => v < 15.5 ? ["good", "Under 15.5 target"] : ["warn", "Target is under 15.5"] },
+      { k: "ouraHrv", label: "HRV", type: "num", unit: "ms", check: v => v >= 30 ? ["good", "At or above 30 target"] : null },
+      { k: "ouraRhr", label: "Resting HR", type: "num", unit: "bpm" },
+      { k: "ouraAwake", label: "Awake time", type: "num", unit: "min" },
+    ]},
+    { title: "Night wake-ups", note: "Each time you woke last night", list: "wakeups" },
+    { title: "BOLT score", note: "Once a week, first thing", optional: true, fields: [
+      { k: "bolt", label: "BOLT", type: "num", unit: "sec", check: v => v >= 20 ? ["good", "At or above 20 target"] : null },
+    ]},
+  ],
+  evening: [
+    { title: "Last meal", fields: [
+      { k: "mealTime", label: "Time", type: "time" },
+      { k: "mealWhat", label: "What it was", type: "text", wide: true },
+    ]},
+    { title: "Bedtime", fields: [
+      { k: "bedGlucose", label: "Bedtime glucose", type: "num", unit: "mmol/L", check: low },
+      { k: "snack", label: "Pre-bed protein snack", type: "choice", options: ["Yes", "No"], wide: true },
+      { k: "snackWhat", label: "What snack", type: "text", wide: true, show: d => d.snack === "Yes", optional: true },
+    ]},
+    { title: "Alcohol and Zyrtec", fields: [
+      { k: "alcohol", label: "Alcohol", type: "choice", options: ["None", "Some"], wide: true },
+      { k: "alcoholAmt", label: "Amount", type: "text", wide: true, show: d => d.alcohol === "Some", optional: true },
+      { k: "zyrtec", label: "Zyrtec", type: "choice", options: ["Yes", "No"], wide: true },
+    ]},
+    { title: "Breathing sessions", fields: [
+      { k: "biofeedback", label: "Biofeedback", type: "choice", options: ["Done", "Skipped"], wide: true },
+      { k: "buteyko", label: "Buteyko", type: "choice", options: ["Done", "Skipped"], wide: true },
+    ]},
+    { title: "Movement", fields: [
+      { k: "steps", label: "Steps", type: "num" },
+      { k: "trainType", label: "Training type", type: "text", optional: true },
+      { k: "trainTime", label: "Training time", type: "time", optional: true },
+      { k: "trainMin", label: "Duration", type: "num", unit: "min", optional: true },
+    ]},
+    { title: "Fluids", fields: [
+      { k: "fluids", label: "Total fluids", type: "num", unit: "L" },
+    ]},
+    { title: "Blood ketones", note: "Skipped-meal or low-carb days", optional: true, fields: [
+      { k: "ketones", label: "Ketones", type: "num", unit: "mmol/L", check: v => v > 0.6 ? ["bad", "Above 0.6: tell your practitioner today"] : null },
+      { k: "ketoneReason", label: "Reason", type: "choice", options: ["Skipped meal", "Low carb"], wide: true },
+    ]},
+    { title: "Low glucose events", note: "Any reading below 4.0, as it happens", list: "lows" },
+    { title: "Notes", optional: true, fields: [
+      { k: "notes", label: "Anything else worth noting", type: "textarea", wide: true },
+    ]},
+  ],
+};
+const LISTS = {
+  wakeups: { add: "Add a wake-up", empty: "No wake-ups logged. Tap below if you woke in the night.", item: "Wake-up", fields: [
+    { k: "time", label: "Time", type: "time" },
+    { k: "mins", label: "Minutes awake", type: "num", unit: "min" },
+    { k: "glucose", label: "Glucose", type: "num", unit: "mmol/L", check: low },
+    { k: "urinated", label: "Urinated", type: "choice", options: ["Yes", "No"], wide: true },
+  ]},
+  lows: { add: "Add a low reading", empty: "No readings below 4.0 today.", item: "Low", fields: [
+    { k: "time", label: "Time", type: "time" },
+    { k: "reading", label: "Reading", type: "num", unit: "mmol/L", check: low },
+    { k: "response", label: "What you ate and the recheck", type: "text", wide: true },
+  ]},
+};
+const countable = part => SECTIONS[part].filter(s => !s.optional && s.fields).flatMap(s => s.fields.filter(f => !f.optional));
+const filled = (d, part) => countable(part).filter(f => d[f.k] !== undefined && d[f.k] !== "").length;
+
+/* ---------- State ---------- */
+const state = {
+  days: {}, settings: {}, date: iso(),
+  part: new Date().getHours() >= 15 ? "evening" : "morning",
+  tab: "today", ready: false, mode: null,
+  exportRange: "14", from: "", to: "", confirmClear: false,
+};
+const day = date => (state.days[date] ||= {});
+const loggedDates = () => Object.keys(state.days).filter(k => DATE_RE.test(k) && hasData(state.days[k])).sort();
+const hasData = d => d && Object.keys(d).some(k => k !== "updated" && !(Array.isArray(d[k]) && !d[k].length));
+
+/* ---------- Storage: Claude account (db) with on-device fallback ---------- */
+const LS_KEY = "waking-refreshed-log.v1";
+const store = {
+  col: null,
+  async init() {
+    const c = await waitForClaude();
+    if (c) {
+      try {
+        const [db, user] = await Promise.all([c.use("db"), c.use("user")]);
+        const uid = db && user ? await user.id() : null;
+        if (uid) {
+          this.col = db.collection("data/users/" + uid);
+          state.mode = "db";
+          await new Promise(resolve => {
+            let first = true;
+            this.col.onSnapshot(snap => {
+              for (const ch of snap.docChanges()) {
+                const id = ch.doc.id;
+                if (pending.has(id)) continue;
+                if (id === "_settings") { state.settings = ch.type === "removed" ? {} : structuredClone(ch.doc.data() || {}); continue; }
+                if (!DATE_RE.test(id)) continue;
+                if (ch.type === "removed") delete state.days[id];
+                else state.days[id] = structuredClone(ch.doc.data() || {});
+              }
+              if (first) { first = false; resolve(); } else onRemoteChange();
+            }, err => { if (first) { first = false; resolve(); } toast("Sync paused: " + err.message); });
+          });
+          return;
+        }
+      } catch (e) { console.warn(e); }
+    }
+    state.mode = "local";
+    try { const saved = JSON.parse(localStorage.getItem(LS_KEY) || "{}"); state.days = saved.days || {}; state.settings = saved.settings || {}; } catch {}
+  },
+  async put(id, data) {
+    if (state.mode === "db") {
+      const ref = this.col.doc(id);
+      if (data === null) await ref.delete(); else await ref.set(data);
+    } else {
+      try { localStorage.setItem(LS_KEY, JSON.stringify({ days: state.days, settings: state.settings })); }
+      catch { throw new Error("This browser blocked saving"); }
+    }
+  },
+};
+function waitForClaude() {
+  return new Promise(resolve => {
+    const t0 = Date.now();
+    (function poll() {
+      if (window.claude && typeof window.claude.use === "function") return resolve(window.claude);
+      if (Date.now() - t0 > 1500) return resolve(null);
+      setTimeout(poll, 50);
+    })();
+  });
+}
+
+const pending = new Map();   // id -> timer
+const chains = new Map();    // id -> promise (one write at a time per doc)
+function queueSave(id) {
+  clearTimeout(pending.get(id));
+  setSaved("Saving…");
+  pending.set(id, setTimeout(() => {
+    const prev = chains.get(id) || Promise.resolve();
+    const next = prev.then(async () => {
+      const body = id === "_settings" ? state.settings : (hasData(state.days[id]) ? state.days[id] : null);
+      try { await store.put(id, body === null ? null : structuredClone(body)); setSaved(state.mode === "db" ? "Saved to your Claude account" : "Saved on this device"); }
+      catch (e) { setSaved(""); toast("Not saved: " + (e.message || "try again")); }
+      finally { pending.delete(id); }
+    });
+    chains.set(id, next);
+  }, 600));
+}
+let savedTimer;
+function setSaved(msg) { const el = $("#saved"); el.textContent = msg; clearTimeout(savedTimer); if (msg && msg !== "Saving…") savedTimer = setTimeout(() => el.textContent = "", 2500); }
+
+let lastRenderedJSON = "";
+function onRemoteChange() {
+  if (state.tab !== "today") return render();
+  const now = JSON.stringify(state.days[state.date] || {});
+  const typing = document.activeElement && $("#view").contains(document.activeElement) && document.activeElement.matches("input,textarea");
+  if (now !== lastRenderedJSON && !typing) render();
+}
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const toNum = v => { const n = parseFloat(String(v).replace(",", ".")); return Number.isFinite(n) ? n : undefined; };
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const fx = (n, d = 1) => n == null ? "—" : (Math.round(n * 10 ** d) / 10 ** d).toFixed(d);
+let toastTimer;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 3200); }
+
+/* ---------- Field rendering ---------- */
+function fieldHTML(f, d, path) {
+  const v = d[f.k];
+  const id = "f-" + path.replace(/[^a-z0-9]/gi, "-");
+  const flag = f.check && typeof v === "number" ? f.check(v) : null;
+  const flagAttr = flag ? ` data-flag="${flag[0]}"` : "";
+  const note = `<span class="flagnote">${flag ? esc(flag[1]) : ""}</span>`;
+  const wide = f.wide || f.type === "textarea" ? " wide" : "";
+  if (f.type === "scale") {
+    let b = "";
+    for (let i = 0; i <= 10; i++) b += `<button type="button" data-path="${path}" data-val="${i}" aria-pressed="${v === i}">${i}</button>`;
+    return `<div class="f wide"><span class="fl">${esc(f.label)}</span><div class="scale" role="group" aria-label="${esc(f.label)}">${b}</div><div class="scale-ends"><span>Exhausted</span><span>Fully refreshed</span></div></div>`;
+  }
+  if (f.type === "choice") {
+    const b = f.options.map(o => `<button type="button" class="chip" data-path="${path}" data-val="${esc(o)}" aria-pressed="${v === o}">${esc(o)}</button>`).join("");
+    return `<div class="f${wide}"><span class="fl">${esc(f.label)}</span><div class="chips" role="group" aria-label="${esc(f.label)}">${b}</div></div>`;
+  }
+  if (f.type === "textarea") {
+    return `<label class="f wide" for="${id}"><span class="fl">${esc(f.label)}</span><span class="fi"><textarea id="${id}" data-path="${path}" rows="3">${esc(v)}</textarea></span></label>`;
+  }
+  const isNum = f.type === "num";
+  const attrs = isNum ? `type="text" inputmode="decimal" class="num" autocomplete="off"` : f.type === "time" ? `type="time"` : `type="text" autocomplete="off"`;
+  return `<label class="f${wide}"${flagAttr} for="${id}" data-check="${path}"><span class="fl">${esc(f.label)}</span><span class="fi"><input id="${id}" ${attrs} data-path="${path}" data-type="${f.type}" value="${esc(v)}">${f.unit ? `<em>${esc(f.unit)}</em>` : ""}</span>${note}</label>`;
+}
+
+function listHTML(name, d) {
+  const L = LISTS[name];
+  const rows = d[name] || [];
+  const body = rows.length ? rows.map((r, i) => `<div class="row-card">${L.fields.map(f => fieldHTML(f, r, `${name}.${i}.${f.k}`)).join("")}<div class="row-foot"><strong>${L.item} ${i + 1}</strong><button type="button" class="link-btn" data-remove="${name}.${i}">Remove</button></div></div>`).join("") : `<p class="empty-note">${L.empty}</p>`;
+  return `<div class="rows">${body}</div><button type="button" class="add-btn" data-add="${name}">+ ${L.add}</button>`;
+}
+
+function renderToday() {
+  const d = state.days[state.date] || {};
+  lastRenderedJSON = JSON.stringify(d);
+  const mCount = `${filled(d, "morning")}/${countable("morning").length}`;
+  const eCount = `${filled(d, "evening")}/${countable("evening").length}`;
+  let html = `<div class="seg" role="group" aria-label="Part of day">
+    <button type="button" data-part="morning" aria-pressed="${state.part === "morning"}">Morning <span class="count">${mCount}</span></button>
+    <button type="button" data-part="evening" aria-pressed="${state.part === "evening"}">Evening <span class="count">${eCount}</span></button></div>`;
+  const alerts = [];
+  const lows = glucoseReadings(state.date, d).filter(r => r.v < 4);
+  if (lows.length) alerts.push(`<div class="callout bad"><strong>Low glucose logged (${lows.map(r => fx(r.v)).join(", ")} mmol/L).</strong> 10 to 15 g carbohydrate, recheck after 15 minutes, then a protein and fat snack. Message your practitioner today.</div>`);
+  if (typeof d.ketones === "number" && d.ketones > 0.6) alerts.push(`<div class="callout bad"><strong>Ketones ${fx(d.ketones)} mmol/L.</strong> Above 0.6 is addressed before anything else in the plan.</div>`);
+  html += alerts.join("");
+  for (const s of SECTIONS[state.part]) {
+    html += `<section class="sec"><div class="sec-head"><h2>${esc(s.title)}</h2>${s.note ? `<small>${esc(s.note)}</small>` : ""}</div>`;
+    if (s.list) html += listHTML(s.list, d);
+    else html += `<div class="fields">${s.fields.filter(f => !f.show || f.show(d)).map(f => fieldHTML(f, d, f.k)).join("")}</div>`;
+    html += `</section>`;
+  }
+  $("#view").innerHTML = html;
+}
+
+/* ---------- Glucose and metrics ---------- */
+function glucoseReadings(date, d) {
+  const out = [];
+  if (typeof d.fastingGlucose === "number") out.push({ v: d.fastingGlucose, what: "Fasting" });
+  if (typeof d.bedGlucose === "number") out.push({ v: d.bedGlucose, what: "Bedtime" });
+  (d.wakeups || []).forEach(w => typeof w.glucose === "number" && out.push({ v: w.glucose, what: "Night wake-up " + (w.time || "") }));
+  (d.lows || []).forEach(l => typeof l.reading === "number" && out.push({ v: l.reading, what: "Low " + (l.time || "") }));
+  return out.map(r => ({ ...r, date }));
+}
+function series(key, dates) { return dates.map(dt => ({ date: dt, v: state.days[dt]?.[key] })).filter(p => typeof p.v === "number"); }
+function lastNDates(n, end = iso()) { const a = []; for (let i = n - 1; i >= 0; i--) a.push(addDays(end, -i)); return a; }
+
+function gates() {
+  const all = loggedDates();
+  const today = iso();
+  const allLows = all.flatMap(dt => glucoseReadings(dt, state.days[dt])).filter(r => r.v < 4);
+  const lastLow = allLows.map(r => r.date).sort().pop();
+  const first = all[0];
+  const cleanDays = lastLow ? daysBetween(lastLow, today) : (first ? daysBetween(first, today) + 1 : 0);
+  const last14 = lastNDates(14);
+  const hrv14 = series("strapHrv", last14).length;
+  const bolts = series("bolt", all);
+  const latestBolt = bolts.length ? bolts[bolts.length - 1] : null;
+  const alc14 = last14.map(dt => state.days[dt]?.alcohol).filter(Boolean);
+  const alcSome = alc14.filter(a => a === "Some").length;
+  const last7 = lastNDates(7);
+  const rr7 = series("ouraRr", last7).map(p => p.v), hrv7 = series("ouraHrv", last7).map(p => p.v), rested7 = series("rested", last7).map(p => p.v);
+  const st = (ok, has) => !has ? "nodata" : ok ? "met" : "not";
+  return {
+    A: [
+      { what: "14 days with no glucose reading below 4.0", val: first ? `${cleanDays} day${cleanDays === 1 ? "" : "s"}${lastLow ? " since last low (" + fmtShort(lastLow) + ")" : " logged, no lows"}` : "No entries yet", s: st(cleanDays >= 14, !!first) },
+      { what: "14 morning chest strap HRV readings", val: `${hrv14} of the last 14 days`, s: st(hrv14 >= 14, hrv14 > 0) },
+      { what: "BOLT recorded", val: latestBolt ? `${latestBolt.v} s on ${fmtShort(latestBolt.date)}` : "Not yet", s: st(!!latestBolt, true) },
+      { what: "No alcohol", val: alc14.length ? `${alcSome ? alcSome + " night" + (alcSome > 1 ? "s" : "") + " with alcohol" : "Alcohol free"} in last 14 days` : "Not logged yet", s: st(alcSome === 0, alc14.length > 0) },
+    ],
+    B: [
+      { what: "7-night respiratory rate under 15.5", val: rr7.length ? `${fx(avg(rr7))} /min, ${rr7.length} nights` : "No Oura data", s: st(avg(rr7) < 15.5, rr7.length > 0) },
+      { what: "7-night HRV 30 ms or higher", val: hrv7.length ? `${fx(avg(hrv7), 0)} ms, ${hrv7.length} nights` : "No Oura data", s: st(avg(hrv7) >= 30, hrv7.length > 0) },
+      { what: "BOLT of 20 or more", val: latestBolt ? `Latest ${latestBolt.v} s` : "Not yet", s: st(latestBolt && latestBolt.v >= 20, !!latestBolt) },
+      { what: "Average rested score 5 or more", val: rested7.length ? `${fx(avg(rested7))} over ${rested7.length} days` : "No scores", s: st(avg(rested7) >= 5, rested7.length > 0) },
+    ],
+  };
+}
+
+/* ---------- History ---------- */
+function dayTags(dt) {
+  const d = state.days[dt]; const t = [];
+  if (typeof d.rested === "number") t.push([`Rested ${d.rested}`, d.rested >= 5 ? "good" : ""]);
+  if (typeof d.fastingGlucose === "number") t.push([`Fasting ${fx(d.fastingGlucose)}`, d.fastingGlucose < 4 ? "bad" : ""]);
+  if (typeof d.bedGlucose === "number") t.push([`Bed ${fx(d.bedGlucose)}`, d.bedGlucose < 4 ? "bad" : ""]);
+  if (typeof d.ouraRr === "number") t.push([`RR ${fx(d.ouraRr)}`, d.ouraRr < 15.5 ? "good" : "warn"]);
+  if (typeof d.ouraHrv === "number") t.push([`HRV ${d.ouraHrv}`, d.ouraHrv >= 30 ? "good" : ""]);
+  if (d.wakeups?.length) t.push([`${d.wakeups.length} wake-up${d.wakeups.length > 1 ? "s" : ""}`, ""]);
+  const lows = glucoseReadings(dt, d).filter(r => r.v < 4 && !/^(Fasting|Bedtime)$/.test(r.what));
+  if (lows.length) t.push([`${lows.length} low`, "bad"]);
+  if (d.alcohol === "Some") t.push(["Alcohol", "warn"]);
+  if (d.zyrtec === "Yes") t.push(["Zyrtec", ""]);
+  if (typeof d.ketones === "number") t.push([`Ketones ${fx(d.ketones)}`, d.ketones > 0.6 ? "bad" : ""]);
+  if (typeof d.bolt === "number") t.push([`BOLT ${d.bolt}`, d.bolt >= 20 ? "good" : ""]);
+  return t;
+}
+function renderHistory() {
+  const dates = loggedDates().reverse();
+  if (!dates.length) { $("#view").innerHTML = `<section class="sec"><h2>No days logged yet</h2><p class="helper">Open the Log tab and fill in this morning's numbers. Each day you log shows up here with its key readings.</p></section>`; return; }
+  $("#view").innerHTML = `<div class="day-list">${dates.map(dt => {
+    const d = state.days[dt];
+    return `<button type="button" class="day" data-open="${dt}"><span class="day-top"><strong>${esc(fmtShort(dt))}</strong><span>AM ${filled(d, "morning")}/${countable("morning").length} · PM ${filled(d, "evening")}/${countable("evening").length}</span></span><span class="tags">${dayTags(dt).map(([l, c]) => `<span class="tag ${c}">${esc(l)}</span>`).join("") || `<span class="tag">Started</span>`}</span></button>`;
+  }).join("")}</div>`;
+}
+
+/* ---------- Progress ---------- */
+function spark(key, label, unit, target, dir, digits = 1) {
+  const dates = lastNDates(30);
+  const pts = series(key, dates);
+  const W = 300, H = 64, P = 6;
+  const vals = pts.map(p => p.v).concat(target != null ? [target] : []);
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  const span = hi - lo || 1;
+  const x = dt => P + (daysBetween(dates[0], dt) / 29) * (W - 2 * P);
+  const y = v => H - P - ((v - lo) / span) * (H - 2 * P);
+  const last = pts[pts.length - 1];
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}, last 30 days">`;
+  if (target != null && pts.length) svg += `<line x1="${P}" x2="${W - P}" y1="${y(target)}" y2="${y(target)}" stroke="var(--good)" stroke-dasharray="4 4" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  if (pts.length > 1) {
+    const line = pts.map(p => `${x(p.date).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
+    svg += `<polygon points="${x(pts[0].date)},${H - P} ${line} ${x(last.date)},${H - P}" fill="var(--dawn-soft)"/>`;
+    svg += `<polyline points="${line}" fill="none" stroke="var(--dawn)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
+  }
+  if (last) svg += `<circle cx="${x(last.date)}" cy="${y(last.v)}" r="3.5" fill="var(--dawn-ink)"/>`;
+  else svg += `<text x="${W / 2}" y="${H / 2 + 4}" text-anchor="middle" font-size="12" fill="var(--muted)">No readings yet</text>`;
+  svg += `</svg>`;
+  const tgt = target != null ? `target ${dir} ${target}` : "";
+  return `<div class="spark"><h3>${esc(label)} <span>${last ? fx(last.v, digits) + " " + unit : ""}${tgt ? " · " + tgt : ""}</span></h3>${svg}</div>`;
+}
+function renderProgress() {
+  const g = gates();
+  const rows = list => list.map(r => `<div class="gate-row"><span class="what">${esc(r.what)}</span><span class="pill ${r.s === "met" ? "met" : r.s === "not" ? "not" : ""}">${r.s === "met" ? "Met" : r.s === "not" ? "Not yet" : "No data"}</span><span class="val">${esc(r.val)}</span></div>`).join("");
+  $("#view").innerHTML = `
+    <section class="sec"><div class="sec-head"><h2>Phase A gate</h2><small>Stabilise, 2 weeks minimum</small></div><div class="gate">${rows(g.A)}</div></section>
+    <section class="sec"><div class="sec-head"><h2>Phase B gate</h2><small>Regulate, 4 weeks minimum</small></div><div class="gate">${rows(g.B)}</div></section>
+    <section class="sec"><div class="sec-head"><h2>Last 30 days</h2><small>Dashed line is the target</small></div>
+      <div class="spark-grid">
+        ${spark("rested", "Rested score", "/10", 5, "≥", 0)}
+        ${spark("ouraRr", "Sleeping respiratory rate", "/min", 15.5, "<")}
+        ${spark("ouraHrv", "Oura HRV", "ms", 30, "≥", 0)}
+        ${spark("strapHrv", "Chest strap HRV", "ms", null, "", 0)}
+        ${spark("fastingGlucose", "Fasting glucose", "mmol/L", 4, "≥")}
+        ${spark("bedGlucose", "Bedtime glucose", "mmol/L", 4, "≥")}
+      </div></section>`;
+}
+
+/* ---------- Export ---------- */
+function rangeDates() {
+  const all = loggedDates();
+  if (!all.length) return [];
+  let from, to = iso();
+  if (state.exportRange === "all") { from = all[0]; to = all[all.length - 1] > to ? all[all.length - 1] : to; }
+  else if (state.exportRange === "custom") { from = state.from || all[0]; to = state.to || to; }
+  else from = addDays(to, -(+state.exportRange - 1));
+  return all.filter(dt => dt >= from && dt <= to);
+}
+function renderExport() {
+  const s = state.settings;
+  const dates = rangeDates();
+  const ranges = [["7", "7 days"], ["14", "14 days"], ["30", "30 days"], ["all", "All"], ["custom", "Custom"]];
+  $("#view").innerHTML = `
+    <section class="sec"><div class="sec-head"><h2>Report for your practitioner</h2></div>
+      <div class="fields">
+        <label class="f" for="set-name"><span class="fl">Your name</span><span class="fi"><input id="set-name" data-setting="name" value="${esc(s.name)}" autocomplete="name"></span></label>
+        <label class="f" for="set-prac"><span class="fl">Practitioner</span><span class="fi"><input id="set-prac" data-setting="prac" value="${esc(s.prac)}"></span></label>
+      </div>
+      <div class="f wide"><span class="fl">Date range</span><div class="chips">${ranges.map(([k, l]) => `<button type="button" class="chip" data-range="${k}" aria-pressed="${state.exportRange === k}">${l}</button>`).join("")}</div></div>
+      ${state.exportRange === "custom" ? `<div class="fields"><label class="f" for="r-from"><span class="fl">From</span><span class="fi"><input type="date" id="r-from" data-rng="from" value="${state.from}"></span></label><label class="f" for="r-to"><span class="fl">To</span><span class="fi"><input type="date" id="r-to" data-rng="to" value="${state.to}"></span></label></div>` : ""}
+      <p class="helper">${dates.length ? `${dates.length} logged day${dates.length > 1 ? "s" : ""}, ${esc(fmtShort(dates[0]))} to ${esc(fmtShort(dates[dates.length - 1]))}.` : "No logged days in this range."} The PDF has a summary against the plan's targets, then morning, evening, wake-up and low-glucose tables.</p>
+      <button type="button" class="btn" id="dl-pdf" ${dates.length ? "" : "disabled"}>Download PDF report</button>
+      <button type="button" class="btn ghost" id="dl-csv" ${dates.length ? "" : "disabled"}>Download spreadsheet (CSV)</button>
+    </section>
+    <section class="sec"><div class="sec-head"><h2>Backup</h2><small>${state.mode === "db" ? "Synced to your Claude account" : "Stored on this device only"}</small></div>
+      <p class="helper">${state.mode === "db" ? "Your entries save to your Claude account and follow you to any device where you open this log. Only you can see them." : "Entries are kept in this browser. Download a backup now and then so nothing is lost."}</p>
+      <div class="btn-row"><button type="button" class="btn ghost" id="dl-json">Download backup</button><label class="btn ghost" style="text-align:center">Restore backup<input type="file" id="restore" accept="application/json,.json" hidden></label></div>
+      ${state.confirmClear ? `<div class="confirm"><strong>Delete every logged day?</strong><span class="helper">This can't be undone. Download a backup first if you might want it.</span><div class="btn-row"><button type="button" class="btn ghost" id="clear-no">Keep my data</button><button type="button" class="btn" style="background:var(--bad);color:var(--surface)" id="clear-yes">Delete all</button></div></div>` : `<button type="button" class="link-btn" id="clear-ask">Delete all entries…</button>`}
+    </section>`;
+}
+
+async function offerFile(filename, data, mime) {
+  const c = window.claude && typeof window.claude.use === "function" ? window.claude : null;
+  const dl = c ? await c.use("downloads").catch(() => null) : null;
+  if (dl) {
+    try { await dl.save({ filename, data }); toast("Saved " + filename); }
+    catch (e) { toast(e && e.code === "declined" ? "Download cancelled" : "Couldn't save the file" + (e && e.message ? ": " + e.message : "")); }
+    return;
+  }
+  const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+const yn = v => v == null ? "" : v;
+const n = (v, d) => typeof v === "number" ? (d == null ? String(v) : v.toFixed(d)) : "";
+function buildPdf(dates) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+  const W = doc.internal.pageSize.getWidth();
+  const M = 36;
+  const s = state.settings;
+  const ink = [27, 34, 54], night = [44, 58, 102], muted = [91, 100, 121], red = [179, 38, 30], green = [35, 118, 77];
+  const range = `${fmtShort(dates[0])} to ${fmtShort(dates[dates.length - 1])}`;
+
+  doc.setFont("helvetica", "bold"); doc.setFontSize(18); doc.setTextColor(...ink);
+  doc.text("Waking Refreshed - Daily Log", M, M + 8);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(...muted);
+  const who = [s.name ? "Client: " + s.name : null, s.prac ? "Practitioner: " + s.prac : null, "Period: " + range + ` (${dates.length} days logged)`, "Generated " + new Date().toLocaleDateString()].filter(Boolean).join("   |   ");
+  doc.text(who, M, M + 26);
+
+  const pick = k => dates.map(dt => state.days[dt][k]).filter(v => typeof v === "number");
+  const allGlu = dates.flatMap(dt => glucoseReadings(dt, state.days[dt]));
+  const lowsAll = allGlu.filter(r => r.v < 4);
+  const wakeCounts = dates.map(dt => (state.days[dt].wakeups || []).length);
+  const morningDays = dates.filter(dt => filled(state.days[dt], "morning") > 0).length;
+  const ynCount = (k, val) => dates.filter(dt => state.days[dt][k] === val).length;
+  const ynAny = k => dates.filter(dt => state.days[dt][k] != null).length;
+  const stat = (arr, d = 1) => arr.length ? `${fx(avg(arr), d)}  (${fx(Math.min(...arr), d)} to ${fx(Math.max(...arr), d)})` : "-";
+  const bolts = dates.map(dt => ({ dt, v: state.days[dt].bolt })).filter(b => typeof b.v === "number");
+  const status = (ok, has) => !has ? "" : ok ? "Met" : "Not yet";
+  const sumRows = [
+    ["Rested score on waking (0-10)", stat(pick("rested")), "Average 5 or more", status(avg(pick("rested")) >= 5, pick("rested").length)],
+    ["Oura sleeping respiratory rate (/min)", stat(pick("ouraRr")), "Below 15.5", status(avg(pick("ouraRr")) < 15.5, pick("ouraRr").length)],
+    ["Oura overnight HRV (ms)", stat(pick("ouraHrv"), 0), "30 or higher", status(avg(pick("ouraHrv")) >= 30, pick("ouraHrv").length)],
+    ["Oura resting HR (bpm)", stat(pick("ouraRhr"), 0), "", ""],
+    ["Oura awake time (min)", stat(pick("ouraAwake"), 0), "", ""],
+    ["Chest strap HRV, rMSSD (ms)", stat(pick("strapHrv"), 0), `${pick("strapHrv").length} readings`, ""],
+    ["Chest strap resting HR (bpm)", stat(pick("strapRhr"), 0), "", ""],
+    ["Fasting glucose (mmol/L)", stat(pick("fastingGlucose")), "4.0 or higher", ""],
+    ["Bedtime glucose (mmol/L)", stat(pick("bedGlucose")), "4.0 or higher", ""],
+    ["Glucose readings below 4.0", String(lowsAll.length), "None for 14 days", status(lowsAll.length === 0, allGlu.length)],
+    ["Night wake-ups per night", morningDays ? fx(avg(wakeCounts.filter((_, i) => filled(state.days[dates[i]], "morning") > 0))) : "-", "", ""],
+    ["BOLT score (s)", bolts.length ? bolts.map(b => `${b.v} (${fmtShort(b.dt)})`).join(", ") : "-", "20 or more", status(bolts.length && bolts[bolts.length - 1].v >= 20, bolts.length)],
+    ["Alcohol-free nights", ynAny("alcohol") ? `${ynCount("alcohol", "None")} of ${ynAny("alcohol")}` : "-", "All", status(ynCount("alcohol", "Some") === 0, ynAny("alcohol"))],
+    ["Zyrtec nights", ynAny("zyrtec") ? `${ynCount("zyrtec", "Yes")} of ${ynAny("zyrtec")}` : "-", "", ""],
+    ["Pre-bed protein snack", ynAny("snack") ? `${ynCount("snack", "Yes")} of ${ynAny("snack")}` : "-", "Every night", ""],
+    ["Biofeedback / Buteyko done", `${ynCount("biofeedback", "Done")} / ${ynCount("buteyko", "Done")} days`, "Daily", ""],
+    ["Blood ketones (mmol/L)", stat(pick("ketones")), "0.6 or lower", status(Math.max(...pick("ketones")) <= 0.6, pick("ketones").length)],
+  ];
+  const base = { theme: "grid", margin: { left: M, right: M }, styles: { font: "helvetica", fontSize: 8, cellPadding: 3, textColor: ink, lineColor: [211, 217, 228], lineWidth: 0.5, overflow: "linebreak" }, headStyles: { fillColor: night, textColor: 255, fontStyle: "bold" }, alternateRowStyles: { fillColor: [246, 247, 251] } };
+  const heading = (t, y) => { doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(...ink); doc.text(t, M, y); return y + 6; };
+  const after = () => doc.lastAutoTable.finalY + 22;
+
+  let y = heading("Summary against plan targets", M + 50);
+  doc.autoTable({ ...base, startY: y, head: [["Measure", "Average (range)", "Target", "Status"]], body: sumRows, columnStyles: { 0: { cellWidth: 190 }, 3: { cellWidth: 60 } },
+    didParseCell: d => { if (d.section === "body" && d.column.index === 3) { d.cell.styles.textColor = d.cell.raw === "Met" ? green : d.cell.raw ? red : ink; d.cell.styles.fontStyle = "bold"; } } });
+
+  doc.addPage(); y = heading("Morning", M + 8);
+  const mHead = [["Date", "Rested", "Strap HRV", "Strap RHR", "Fasting glu", "Oura RR", "Oura HRV", "Oura RHR", "Awake min", "Wake time", "Light min", "Wake-ups", "BOLT"]];
+  const mBody = dates.map(dt => { const d = state.days[dt]; return [fmtShort(dt), n(d.rested), n(d.strapHrv), n(d.strapRhr), n(d.fastingGlucose, 1), n(d.ouraRr, 1), n(d.ouraHrv), n(d.ouraRhr), n(d.ouraAwake), yn(d.wakeTime), n(d.light), d.wakeups ? String(d.wakeups.length) : "", n(d.bolt)]; });
+  doc.autoTable({ ...base, startY: y, head: mHead, body: mBody, didParseCell: d => {
+    if (d.section !== "body") return; const v = parseFloat(d.cell.raw);
+    if (d.column.index === 4 && v < 4) { d.cell.styles.textColor = red; d.cell.styles.fontStyle = "bold"; }
+    if (d.column.index === 5 && !isNaN(v)) d.cell.styles.textColor = v < 15.5 ? green : red;
+  } });
+
+  y = heading("Evening", after());
+  const eHead = [["Date", "Last meal", "What", "Bed glu", "Snack", "Alcohol", "Zyrtec", "Biofeedback", "Buteyko", "Fluids L", "Steps", "Training", "Ketones"]];
+  const eBody = dates.map(dt => { const d = state.days[dt]; return [fmtShort(dt), yn(d.mealTime), yn(d.mealWhat), n(d.bedGlucose, 1), [yn(d.snack), d.snack === "Yes" ? yn(d.snackWhat) : ""].filter(Boolean).join(": "), d.alcohol === "Some" ? (d.alcoholAmt || "Some") : yn(d.alcohol), yn(d.zyrtec), yn(d.biofeedback), yn(d.buteyko), n(d.fluids, 1), n(d.steps), [d.trainType, d.trainTime, d.trainMin != null ? d.trainMin + " min" : ""].filter(Boolean).join(", "), d.ketones != null ? n(d.ketones, 1) + (d.ketoneReason ? " (" + d.ketoneReason + ")" : "") : ""]; });
+  doc.autoTable({ ...base, startY: y, head: eHead, body: eBody, columnStyles: { 2: { cellWidth: 110 }, 11: { cellWidth: 80 } }, didParseCell: d => {
+    if (d.section !== "body") return; const v = parseFloat(d.cell.raw);
+    if (d.column.index === 3 && v < 4) { d.cell.styles.textColor = red; d.cell.styles.fontStyle = "bold"; }
+    if (d.column.index === 12 && v > 0.6) { d.cell.styles.textColor = red; d.cell.styles.fontStyle = "bold"; }
+    if (d.column.index === 5 && d.cell.raw && d.cell.raw !== "None") d.cell.styles.textColor = red;
+  } });
+
+  const wk = dates.flatMap(dt => (state.days[dt].wakeups || []).map(w => [fmtShort(dt), yn(w.time), n(w.mins), yn(w.urinated), n(w.glucose, 1)]));
+  y = heading("Night wake-ups (night before the date shown)", after());
+  if (wk.length) doc.autoTable({ ...base, startY: y, head: [["Date", "Time", "Minutes awake", "Urinated", "Glucose"]], body: wk, tableWidth: 420, didParseCell: d => { if (d.section === "body" && d.column.index === 4 && parseFloat(d.cell.raw) < 4) { d.cell.styles.textColor = red; d.cell.styles.fontStyle = "bold"; } } });
+  else { doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...muted); doc.text("No wake-ups logged.", M, y + 10); doc.lastAutoTable.finalY = y + 10; }
+
+  const lw = dates.flatMap(dt => (state.days[dt].lows || []).map(l => [fmtShort(dt), yn(l.time), n(l.reading, 1), yn(l.response)]));
+  y = heading("Low glucose events (below 4.0 mmol/L)", after());
+  if (lw.length) doc.autoTable({ ...base, startY: y, head: [["Date", "Time", "Reading", "Response"]], body: lw, columnStyles: { 2: { textColor: red, fontStyle: "bold" } } });
+  else { doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...muted); doc.text("No low readings logged.", M, y + 10); doc.lastAutoTable.finalY = y + 10; }
+
+  const notes = dates.filter(dt => state.days[dt].notes).map(dt => [fmtShort(dt), state.days[dt].notes]);
+  if (notes.length) { y = heading("Notes", after()); doc.autoTable({ ...base, startY: y, head: [["Date", "Note"]], body: notes, columnStyles: { 0: { cellWidth: 70 } } }); }
+
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...muted);
+    doc.text(`${s.name ? s.name + " - " : ""}Daily log ${range}`, M, doc.internal.pageSize.getHeight() - 18);
+    doc.text(`Page ${i} of ${pages}`, W - M, doc.internal.pageSize.getHeight() - 18, { align: "right" });
+  }
+  return doc;
+}
+
+function buildCsv(dates) {
+  const cols = ["date", ...SECTIONS.morning.concat(SECTIONS.evening).flatMap(s => s.fields ? s.fields.map(f => f.k) : []), "wakeups", "lows"];
+  const cell = v => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const rows = dates.map(dt => { const d = state.days[dt]; return cols.map(c => c === "date" ? dt : c === "wakeups" ? (d.wakeups || []).map(w => `${w.time || "?"} ${w.mins ?? "?"}min urinated:${w.urinated || "?"} glu:${w.glucose ?? "?"}`).join("; ") : c === "lows" ? (d.lows || []).map(l => `${l.time || "?"} ${l.reading ?? "?"} ${l.response || ""}`).join("; ") : d[c]).map(cell).join(","); });
+  return [cols.join(","), ...rows].join("\n");
+}
+
+/* ---------- Render ---------- */
+function renderHeader() {
+  const today = iso();
+  $("#date-label").textContent = state.date === today ? "Today" : state.date === addDays(today, -1) ? "Yesterday" : fmtShort(state.date);
+  $("#date-sub").textContent = fmtLong(state.date);
+  $("#date-input").value = state.date;
+  $("#next-day").disabled = state.date >= today;
+  $("#today-btn").hidden = state.date === today;
+  $("#datebar").hidden = state.tab !== "today";
+  $("#store-pill").textContent = !state.ready ? "Connecting…" : state.mode === "db" ? "Synced" : "This device";
+  document.querySelectorAll("nav.tabs button").forEach(b => {
+    if (b.dataset.tab === state.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+}
+function render() {
+  renderHeader();
+  if (!state.ready) return;
+  ({ today: renderToday, history: renderHistory, progress: renderProgress, export: renderExport })[state.tab]();
+}
+
+/* ---------- Events ---------- */
+function setPath(path, value) {
+  const d = day(state.date);
+  const parts = path.split(".");
+  if (parts.length === 1) { if (value === undefined || value === "") delete d[path]; else d[path] = value; }
+  else { const [list, i, k] = parts; const row = d[list][+i]; if (value === undefined || value === "") delete row[k]; else row[k] = value; }
+  d.updated = Date.now();
+  queueSave(state.date);
+}
+function getPath(path) {
+  const d = state.days[state.date] || {};
+  const p = path.split(".");
+  return p.length === 1 ? d[path] : d[p[0]]?.[+p[1]]?.[p[2]];
+}
+function fieldDef(path) {
+  const p = path.split(".");
+  if (p.length === 3) return LISTS[p[0]].fields.find(f => f.k === p[2]);
+  return SECTIONS.morning.concat(SECTIONS.evening).flatMap(s => s.fields || []).find(f => f.k === path);
+}
+
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.path) {
+    const f = fieldDef(t.dataset.path);
+    let v = t.value;
+    if (f.type === "num") v = v.trim() === "" ? undefined : toNum(v);
+    setPath(t.dataset.path, v);
+    if (f.check) {
+      const wrap = t.closest(".f"); const flag = typeof v === "number" ? f.check(v) : null;
+      if (flag) wrap.dataset.flag = flag[0]; else delete wrap.dataset.flag;
+      wrap.querySelector(".flagnote").textContent = flag ? flag[1] : "";
+    }
+    lastRenderedJSON = JSON.stringify(state.days[state.date] || {});
+  } else if (t.dataset.setting) {
+    state.settings[t.dataset.setting] = t.value; queueSave("_settings");
+  } else if (t.dataset.rng) {
+    state[t.dataset.rng] = t.value; renderExport();
+  }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.id === "date-input" && DATE_RE.test(t.value)) { state.date = t.value > iso() ? iso() : t.value; render(); window.scrollTo(0, 0); }
+  if (t.dataset.path && fieldDef(t.dataset.path).type === "num" && typeof getPath(t.dataset.path) === "number") t.value = getPath(t.dataset.path);
+  if (t.dataset.path && /^(snack|alcohol)$/.test(t.dataset.path)) renderToday();
+  if (t.id === "restore" && t.files[0]) restore(t.files[0]);
+});
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.tab) { state.tab = b.dataset.tab; state.confirmClear = false; render(); window.scrollTo(0, 0); return; }
+  if (b.dataset.part) { state.part = b.dataset.part; render(); return; }
+  if (b.dataset.open) { state.date = b.dataset.open; state.tab = "today"; render(); window.scrollTo(0, 0); return; }
+  if (b.dataset.path && b.dataset.val != null) {
+    const f = fieldDef(b.dataset.path);
+    const val = f.type === "scale" ? +b.dataset.val : b.dataset.val;
+    setPath(b.dataset.path, getPath(b.dataset.path) === val ? undefined : val);
+    renderToday(); return;
+  }
+  if (b.dataset.add) { const d = day(state.date); (d[b.dataset.add] ||= []).push({}); d.updated = Date.now(); queueSave(state.date); renderToday(); const ins = document.querySelectorAll(`[data-path^="${b.dataset.add}.${d[b.dataset.add].length - 1}."]`); ins[0]?.focus(); return; }
+  if (b.dataset.remove) { const [list, i] = b.dataset.remove.split("."); const d = day(state.date); d[list].splice(+i, 1); if (!d[list].length) delete d[list]; d.updated = Date.now(); queueSave(state.date); renderToday(); return; }
+  if (b.dataset.range) { state.exportRange = b.dataset.range; renderExport(); return; }
+  switch (b.id) {
+    case "prev-day": state.date = addDays(state.date, -1); render(); break;
+    case "next-day": if (state.date < iso()) { state.date = addDays(state.date, 1); render(); } break;
+    case "today-btn": state.date = iso(); render(); break;
+    case "dl-pdf": {
+      const dates = rangeDates(); if (!dates.length) break;
+      if (!window.jspdf || !window.jspdf.jsPDF) { toast("The PDF tool didn't load. Check your connection and reopen the log."); break; }
+      b.disabled = true; b.textContent = "Preparing PDF…";
+      try { const doc = buildPdf(dates); await offerFile(`daily-log_${dates[0]}_to_${dates[dates.length - 1]}.pdf`, doc.output("blob"), "application/pdf"); }
+      catch (err) { console.error(err); toast("Couldn't build the PDF: " + err.message); }
+      finally { b.disabled = false; b.textContent = "Download PDF report"; }
+      break;
+    }
+    case "dl-csv": { const dates = rangeDates(); if (dates.length) await offerFile(`daily-log_${dates[0]}_to_${dates[dates.length - 1]}.csv`, buildCsv(dates), "text/csv"); break; }
+    case "dl-json": await offerFile(`daily-log-backup_${iso()}.json`, JSON.stringify({ app: "waking-refreshed-log", version: 1, exported: new Date().toISOString(), settings: state.settings, days: Object.fromEntries(loggedDates().map(k => [k, state.days[k]])) }, null, 2), "application/json"); break;
+    case "clear-ask": state.confirmClear = true; renderExport(); break;
+    case "clear-no": state.confirmClear = false; renderExport(); break;
+    case "clear-yes": for (const k of Object.keys(state.days)) { delete state.days[k]; queueSave(k); } state.confirmClear = false; renderExport(); toast("All entries deleted"); break;
+  }
+});
+async function restore(file) {
+  try {
+    const data = JSON.parse(await file.text());
+    if (!data || typeof data.days !== "object") throw new Error("That file isn't a log backup");
+    let count = 0;
+    for (const [k, v] of Object.entries(data.days)) if (DATE_RE.test(k) && v && typeof v === "object") { state.days[k] = v; queueSave(k); count++; }
+    if (data.settings && typeof data.settings === "object") { state.settings = { ...data.settings, ...state.settings }; queueSave("_settings"); }
+    toast(`Restored ${count} day${count === 1 ? "" : "s"}`); renderExport();
+  } catch (e) { toast("Couldn't restore: " + e.message); }
+}
+
+/* ---------- Boot ---------- */
+render();
+store.init().then(() => { state.ready = true; render(); });
+})();
+</script>
