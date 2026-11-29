@@ -150,6 +150,7 @@
       <input type="file" id="importFile" accept="application/json" hidden>
     </div>
     <p class="small">Your data is saved in this browser only. Export now and then to keep a copy.</p>
+    <p class="small" id="versionLabel"></p>
     <div class="actions">
       <button type="button" class="btn danger" id="resetBtn">Clear all ticks</button>
     </div>
@@ -158,6 +159,7 @@
 
 <script>
 (() => {
+  const VERSION = '2026-11-29.3';
   const DAYS = 50;
   const KEY = 'habit50.v1';
   const DEFAULT_COLORS = ['#ff6b5b', '#ffb020', '#34c472', '#3d8bfd', '#a66cff'];
@@ -363,10 +365,32 @@
     save(); dlg.close(); render();
   };
 
+  // Home Screen apps on iPhone hold on to old copies of the page. Each time the
+  // app opens, fetch a fresh copy (which also refreshes the cache) and reload if
+  // the version has changed. Saved ticks live in localStorage and are unaffected.
+  async function checkForUpdate() {
+    try {
+      const res = await fetch(location.pathname, { cache: 'reload' });
+      if (!res.ok) return;
+      const latest = (await res.text()).match(/const VERSION = '([^']+)'/);
+      if (!latest || latest[1] === VERSION) return;
+      // Guard against a reload loop if the cache refuses to update.
+      if (sessionStorage.getItem('reloadedFor') === latest[1]) return;
+      sessionStorage.setItem('reloadedFor', latest[1]);
+      location.reload();
+    } catch (e) {}
+  }
+
   // Re-render when the app comes back into view (e.g. the next morning)
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') { selected = Math.max(0, lastAvailable()); render(); }
+    if (document.visibilityState === 'visible') {
+      selected = Math.max(0, lastAvailable()); render();
+      checkForUpdate();
+    }
   });
+
+  $('versionLabel').textContent = 'Version ' + VERSION;
+  checkForUpdate();
 
   render();
 })();
