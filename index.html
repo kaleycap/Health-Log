@@ -87,7 +87,7 @@
   .hint { text-align: center; color: var(--muted); font-size: 13px; margin-top: 8px; }
 
   /* Settings sheet */
-  dialog { border: 0; padding: 0; background: transparent; max-width: 560px; width: calc(100% - 32px); color: var(--ink); }
+  dialog { border: 0; padding: 0; background: transparent; max-width: 560px; width: calc(100% - 32px); max-height: calc(100dvh - 32px); overflow: auto; color: var(--ink); }
   dialog::backdrop { background: rgba(0,0,0,.4); }
   .sheet { background: var(--card); border-radius: 20px; padding: 20px; }
   .sheet h3 { margin: 0 0 16px; font-size: 20px; }
@@ -96,8 +96,13 @@
     width: 100%; font: inherit; color: var(--ink); background: var(--bg);
     border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
   }
-  .name-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-  .name-row input[type=color] { width: 44px; height: 44px; border: 0; padding: 0; background: none; flex-shrink: 0; }
+  .name-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .name-row input[type=color] { width: 40px; height: 44px; border: 0; padding: 0; background: none; flex-shrink: 0; }
+  .name-row input[type=text] { flex: 1; min-width: 0; }
+  .row-btn { width: 34px; height: 44px; flex-shrink: 0; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; font-size: 16px; padding: 0; }
+  .row-btn:disabled { opacity: .3; cursor: default; }
+  .row-btn.del { color: #d93b3b; }
+  .add-btn { width: 100%; padding: 10px; border-radius: 10px; border: 1px dashed var(--line); background: transparent; color: var(--muted); font-weight: 600; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
   .btn { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); font-weight: 600; min-width: 120px; }
   .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -137,6 +142,7 @@
     <h3>Settings</h3>
     <label>Habits</label>
     <div id="nameFields"></div>
+    <button type="button" class="add-btn" id="addHabit">+ Add habit</button>
     <label for="startDate">Start date (day 1)</label>
     <input type="date" id="startDate" required>
     <div class="actions">
@@ -159,11 +165,14 @@
 
 <script>
 (() => {
-  const VERSION = '2026-11-29.3';
+  const VERSION = '2026-12-01.1';
   const DAYS = 50;
   const KEY = 'habit50.v1';
   const DEFAULT_COLORS = ['#ff6b5b', '#ffb020', '#34c472', '#3d8bfd', '#a66cff'];
   const DEFAULT_NAMES = ['Exercise', 'Drink 2L water', 'Read 20 mins', 'No sugar', 'Sleep by 11pm'];
+  // Colours offered to new habits, in order; the first one not already in use is picked.
+  const PALETTE = [...DEFAULT_COLORS, '#ff5fa2', '#14b8a6', '#e0a800', '#8b5cf6', '#64748b', '#f97316', '#0ea5e9'];
+  const MAX_HABITS = 12;
 
   const isoDate = d => {
     const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
@@ -181,10 +190,20 @@
     };
   }
 
+  // Make sure every habit has a full row of 50 ticks (guards against odd or older data).
+  function normalise(s) {
+    s.checks = s.habits.map((_, i) => {
+      const row = Array.isArray(s.checks[i]) ? s.checks[i] : [];
+      return Array.from({ length: DAYS }, (_, d) => !!row[d]);
+    });
+    return s;
+  }
+  const looksValid = s => s && s.startDate && Array.isArray(s.habits) && Array.isArray(s.checks);
+
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
-      if (s && s.startDate && Array.isArray(s.habits) && Array.isArray(s.checks)) return s;
+      if (looksValid(s)) return normalise(s);
     } catch (e) {}
     return freshState();
   }
@@ -310,28 +329,74 @@
 
   // ----- Settings -----
   const dlg = $('settings');
-  $('openSettings').onclick = () => {
+  // Settings edits a draft copy of the habit list; nothing changes until Save.
+  // Each draft entry carries its own ticks, so reordering keeps them together.
+  let draft = [];
+
+  function renderDraft() {
     const f = $('nameFields');
     f.innerHTML = '';
-    state.habits.forEach((h, i) => {
+    draft.forEach((h, i) => {
       const row = document.createElement('div');
       row.className = 'name-row';
-      row.innerHTML = `<input type="color" value="${h.color}" aria-label="Colour ${i + 1}">` +
-                      `<input type="text" maxlength="40" aria-label="Habit ${i + 1}">`;
-      row.querySelector('input[type=text]').value = h.name;
+      row.innerHTML =
+        `<input type="color" aria-label="Colour ${i + 1}">` +
+        `<input type="text" maxlength="40" aria-label="Habit ${i + 1}">` +
+        `<button type="button" class="row-btn" data-act="up" aria-label="Move up">↑</button>` +
+        `<button type="button" class="row-btn" data-act="down" aria-label="Move down">↓</button>` +
+        `<button type="button" class="row-btn del" data-act="del" aria-label="Delete habit">×</button>`;
+      const color = row.querySelector('input[type=color]');
+      const text = row.querySelector('input[type=text]');
+      color.value = h.color;
+      text.value = h.name;
+      color.oninput = () => { h.color = color.value; };
+      text.oninput = () => { h.name = text.value; };
+      const [up, down, del] = row.querySelectorAll('.row-btn');
+      up.disabled = i === 0;
+      down.disabled = i === draft.length - 1;
+      del.disabled = draft.length === 1;
+      up.onclick = () => { [draft[i - 1], draft[i]] = [draft[i], draft[i - 1]]; renderDraft(); };
+      down.onclick = () => { [draft[i + 1], draft[i]] = [draft[i], draft[i + 1]]; renderDraft(); };
+      del.onclick = () => {
+        const ticks = h.checks.filter(Boolean).length;
+        const msg = ticks
+          ? `Delete "${h.name || 'this habit'}" and its ${ticks} tick${ticks === 1 ? '' : 's'}? (Only once you tap Save.)`
+          : `Delete "${h.name || 'this habit'}"?`;
+        if (confirm(msg)) { draft.splice(i, 1); renderDraft(); }
+      };
       f.append(row);
     });
+    $('addHabit').disabled = draft.length >= MAX_HABITS;
+    $('addHabit').textContent = draft.length >= MAX_HABITS ? `Maximum ${MAX_HABITS} habits` : '+ Add habit';
+  }
+
+  // Pressing Return in a text box would otherwise trigger the first button (Cancel).
+  $('settingsForm').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); e.target.blur(); }
+  });
+
+  $('addHabit').onclick = () => {
+    if (draft.length >= MAX_HABITS) return;
+    const used = new Set(draft.map(h => h.color.toLowerCase()));
+    const color = PALETTE.find(c => !used.has(c)) || PALETTE[draft.length % PALETTE.length];
+    draft.push({ name: '', color, checks: Array(DAYS).fill(false) });
+    renderDraft();
+    const inputs = $('nameFields').querySelectorAll('input[type=text]');
+    inputs[inputs.length - 1].focus();
+  };
+
+  $('openSettings').onclick = () => {
+    draft = state.habits.map((h, i) => ({ ...h, checks: state.checks[i].slice() }));
+    renderDraft();
     $('startDate').value = state.startDate;
+    dlg.returnValue = '';
     dlg.showModal();
   };
 
   dlg.addEventListener('close', () => {
     if (dlg.returnValue !== 'save') return;
-    $('nameFields').querySelectorAll('.name-row').forEach((row, i) => {
-      const name = row.querySelector('input[type=text]').value.trim();
-      state.habits[i].name = name || `Habit ${i + 1}`;
-      state.habits[i].color = row.querySelector('input[type=color]').value;
-    });
+    state.habits = draft.map((h, i) => ({ name: h.name.trim() || `Habit ${i + 1}`, color: h.color }));
+    state.checks = draft.map(h => h.checks);
     if ($('startDate').value) state.startDate = $('startDate').value;
     save();
     selected = Math.max(0, lastAvailable());
@@ -352,8 +417,8 @@
     if (!file) return;
     try {
       const s = JSON.parse(await file.text());
-      if (!s.startDate || !Array.isArray(s.habits) || !Array.isArray(s.checks)) throw new Error();
-      state = s; save();
+      if (!looksValid(s)) throw new Error();
+      state = normalise(s); save();
       selected = Math.max(0, lastAvailable());
       dlg.close(); render();
     } catch { alert('That file doesn\'t look like a habit backup.'); }
